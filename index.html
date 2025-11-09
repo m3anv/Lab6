@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lab 6 — Like/Dislike with Cookies</title>
+  <style>
+    :root{
+      --bg:#f7f7f8;
+      --card:#ffffff;
+      --ink:#1f2937;
+      --muted:#6b7280;
+      --ring:#d1d5db;
+      --accent:#11182710;
+      --ok:#10b981;
+      --bad:#ef4444;
+      --radius:18px;
+      --shadow:0 10px 25px rgba(0,0,0,.08);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue",
+                   Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+      color:var(--ink);
+      background:linear-gradient(180deg,#fbfbfc 0%, #f4f6f9 100%);
+    }
+    .wrap{
+      max-width: 880px;
+      margin: 42px auto 72px;
+      padding: 0 18px;
+    }
+    h1{
+      font-size: clamp(28px, 5vw, 42px);
+      text-align:center;
+      margin: 0 0 6px;
+      font-weight: 800;
+      letter-spacing:.5px;
+    }
+    .lead{
+      max-width: 760px;
+      margin: 0 auto 28px;
+      color: var(--muted);
+      line-height: 1.6;
+      text-align: center;
+    }
+    .panel{
+      background: var(--card);
+      border: 1px solid var(--ring);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+    }
+    .title{
+      text-align:center;
+      font-size: clamp(20px, 3.5vw, 30px);
+      margin: 8px 0 18px;
+      font-weight: 800;
+    }
+    .vote-row{
+      display:flex;
+      gap: 22px;
+      justify-content:center;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .vote{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding: 18px 26px;
+      border-radius: 14px;
+      border:1px solid var(--ring);
+      background:#f1f2f6;
+      min-width: 180px;
+      justify-content:center;
+      transition: transform .06s ease;
+      user-select:none;
+      cursor:pointer;
+      font-weight:700;
+      font-size: clamp(22px, 4vw, 36px);
+    }
+    .vote:hover{ transform: translateY(-1px); }
+    .vote:active{ transform: translateY(0); }
+    .vote[disabled]{
+      opacity:.55;
+      cursor:not-allowed;
+      transform:none;
+    }
+    .vote.like{ background: #ecfdf5; border-color: #bbf7d0; }
+    .vote.dislike{ background:#fef2f2; border-color:#fecaca; }
+    .badge{
+      font-size: .55em;
+      font-weight:800;
+      padding:.25em .6em;
+      border-radius:999px;
+      background: var(--accent);
+      border:1px solid var(--ring);
+      color: var(--muted);
+      margin-left:8px;
+      vertical-align: middle;
+    }
+    .status{
+      text-align:center;
+      color: var(--muted);
+      font-size: .98rem;
+      margin: 6px 0 18px;
+    }
+    /* Comments */
+    .comments{
+      margin-top: 26px;
+    }
+    .comments h3{
+      font-size: clamp(18px, 3vw, 26px);
+      text-align:center;
+      margin: 0 0 10px;
+    }
+    textarea{
+      width:100%;
+      min-height: 140px;
+      resize: vertical;
+      padding:14px 16px;
+      border-radius: 14px;
+      border:1px solid var(--ring);
+      outline: none;
+      font: inherit;
+      background:#fff;
+    }
+    textarea:focus{ box-shadow: 0 0 0 4px #11182710; }
+    .actions{
+      display:flex;
+      gap:14px;
+      justify-content:center;
+      flex-wrap:wrap;
+      margin-top: 16px;
+    }
+    button.btn{
+      border:1px solid var(--ring);
+      background:#111827;
+      color:white;
+      padding:12px 22px;
+      border-radius: 14px;
+      font-weight:700;
+      letter-spacing:.3px;
+      cursor:pointer;
+      transition: transform .06s ease, opacity .15s ease, filter .15s ease;
+    }
+    button.btn.secondary{
+      background:#e5e7eb;
+      color:#111827;
+    }
+    button.btn:disabled{
+      opacity:.55;
+      cursor:not-allowed;
+      transform:none;
+    }
+    .list{
+      margin:20px 0 0;
+      display:grid;
+      gap:10px;
+    }
+    .chip{
+      padding:12px 14px;
+      border:1px solid var(--ring);
+      border-radius: 14px;
+      background: #fff;
+      line-height:1.45;
+    }
+    .chip time{
+      color: var(--muted);
+      font-size:.9em;
+      display:block;
+    }
+    .footer-note{
+      margin-top: 14px;
+      text-align:center;
+      color: var(--muted);
+      font-size: .92rem;
+    }
+    .sr-only{
+      position:absolute!important;
+      height:1px;width:1px;overflow:hidden;
+      clip:rect(1px,1px,1px,1px); white-space:nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Lab 6</h1>
+    <p class="lead">Like/Dislike .</p>
+
+    <section class="panel" aria-labelledby="like-dislike-title">
+      <h2 id="like-dislike-title" class="title">Like or dislike</h2>
+
+      <div class="vote-row" role="group" aria-label="Like or dislike">
+        <button id="btnLike" class="vote like" type="button" aria-pressed="false">
+          <span aria-hidden="true">👍</span>
+          <span id="likeCount">0</span>
+          <span class="badge">Like</span>
+        </button>
+
+        <button id="btnDislike" class="vote dislike" type="button" aria-pressed="false">
+          <span aria-hidden="true">👎</span>
+          <span id="dislikeCount">0</span>
+          <span class="badge">Dislike</span>
+        </button>
+      </div>
+
+      <p id="voteStatus" class="status"></p>
+
+      <div class="comments">
+        <h3>Comments</h3>
+        <label class="sr-only" for="commentInput">Write a comment</label>
+        <textarea id="commentInput" placeholder="Write a comment..."></textarea>
+        <div class="actions">
+          <button id="btnSubmit" class="btn">Submit</button>
+          <button id="btnReset" class="btn secondary" title="Clear cookies and reset the UI">Reset</button>
+        </div>
+
+        <div id="commentsList" class="list" aria-live="polite" aria-atomic="false"></div>
+        <p class="footer-note">Your vote and comment are stored in cookies (for 1 year).</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ---------- Configuration ----------
+    // Seed values shown on first visit (match example screenshot if desired).
+    const INITIAL_LIKES = 100;
+    const INITIAL_DISLIKES = 20;
+    const COOKIE_DAYS = 365;
+
+    // ---------- Cookie helpers ----------
+    function setCookie(name, value, days = COOKIE_DAYS) {
+      const d = new Date();
+      d.setTime(d.getTime() + (days*24*60*60*1000));
+      const expires = "expires=" + d.toUTCString();
+      document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)};${expires};path=/;SameSite=Lax`;
+    }
+    function getCookie(name) {
+      const target = encodeURIComponent(name) + "=";
+      const ca = document.cookie.split(';');
+      for (let c of ca) {
+        while (c.charAt(0) === ' ') c = c.substring(1);
+        if (c.indexOf(target) === 0) return decodeURIComponent(c.substring(target.length, c.length));
+      }
+      return null;
+    }
+    function deleteCookie(name){
+      document.cookie = `${encodeURIComponent(name)}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+    }
+
+    // ---------- State ----------
+    let likes = 0;
+    let dislikes = 0;
+    let vote = null;          // "like" | "dislike" | null
+    let comments = [];        // [{text, atISO}]
+
+    // ---------- Elements ----------
+    const likeBtn = document.getElementById('btnLike');
+    const dislikeBtn = document.getElementById('btnDislike');
+    const likeCountEl = document.getElementById('likeCount');
+    const dislikeCountEl = document.getElementById('dislikeCount');
+    const statusEl = document.getElementById('voteStatus');
+    const commentInput = document.getElementById('commentInput');
+    const submitBtn = document.getElementById('btnSubmit');
+    const resetBtn = document.getElementById('btnReset');
+    const commentsList = document.getElementById('commentsList');
+
+    // ---------- Load / bootstrap ----------
+    function bootstrap(){
+      // Counters
+      likes = parseInt(getCookie('likesCount') ?? '') || INITIAL_LIKES;
+      dislikes = parseInt(getCookie('dislikesCount') ?? '') || INITIAL_DISLIKES;
+
+      // Vote
+      const v = getCookie('vote');
+      vote = v === 'like' || v === 'dislike' ? v : null;
+
+      // Comments (stored as JSON string)
+      try{
+        comments = JSON.parse(getCookie('comments') ?? '[]');
+        if (!Array.isArray(comments)) comments = [];
+      }catch{ comments = []; }
+
+      // If first-ever visit, seed counter cookies so they persist across refresh.
+      if (getCookie('likesCount') === null) setCookie('likesCount', String(likes));
+      if (getCookie('dislikesCount') === null) setCookie('dislikesCount', String(dislikes));
+      if (getCookie('comments') === null) setCookie('comments', JSON.stringify(comments));
+
+      updateUI();
+    }
+
+    // ---------- UI update ----------
+    function updateUI(){
+      likeCountEl.textContent = likes;
+      dislikeCountEl.textContent = dislikes;
+
+      likeBtn.disabled = !!vote;
+      dislikeBtn.disabled = !!vote;
+
+      likeBtn.setAttribute('aria-pressed', vote === 'like' ? 'true' : 'false');
+      dislikeBtn.setAttribute('aria-pressed', vote === 'dislike' ? 'true' : 'false');
+
+      if (vote === 'like') {
+        statusEl.innerHTML = 'You already voted: <b>👍 Like</b>. Reset to vote again.';
+      } else if (vote === 'dislike') {
+        statusEl.innerHTML = 'You already voted: <b>👎 Dislike</b>. Reset to vote again.';
+      } else {
+        statusEl.textContent = 'Choose one option to vote.';
+      }
+
+      // Comments list
+      commentsList.innerHTML = '';
+      if (comments.length === 0){
+        const p = document.createElement('p');
+        p.className = 'status';
+        p.textContent = 'No comments yet.';
+        commentsList.appendChild(p);
+      } else {
+        for (const {text, atISO} of comments.slice(-100)) {
+          const chip = document.createElement('div');
+          chip.className = 'chip';
+          const t = document.createElement('time');
+          try{
+            const dt = new Date(atISO);
+            t.textContent = dt.toLocaleString();
+          }catch{ t.textContent = atISO || ''; }
+          chip.innerHTML = `<div>${escapeHTML(text)}</div>`;
+          chip.appendChild(t);
+          commentsList.appendChild(chip);
+        }
+      }
+
+      // If this user already commented, disable submit.
+      const userCommented = getCookie('commented') === 'true';
+      submitBtn.disabled = userCommented;
+      commentInput.disabled = userCommented;
+      commentInput.placeholder = userCommented
+        ? 'You already submitted a comment. Reset to comment again.'
+        : 'Write a comment...';
+    }
+
+    function escapeHTML(s){
+      return String(s)
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;')
+        .replaceAll('"','&quot;')
+        .replaceAll("'","&#39;");
+    }
+
+    // ---------- Event handlers ----------
+    likeBtn.addEventListener('click', () => {
+      if (vote) return;
+      likes += 1;
+      vote = 'like';
+      setCookie('likesCount', String(likes));
+      setCookie('vote', vote);
+      updateUI();
+    });
+
+    dislikeBtn.addEventListener('click', () => {
+      if (vote) return;
+      dislikes += 1;
+      vote = 'dislike';
+      setCookie('dislikesCount', String(dislikes));
+      setCookie('vote', vote);
+      updateUI();
+    });
+
+    submitBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (getCookie('commented') === 'true') return;
+
+      const text = commentInput.value.trim();
+      if (!text) return;
+
+      // Add to comments array and store
+      const entry = { text, atISO: new Date().toISOString() };
+      comments.push(entry);
+      setCookie('comments', JSON.stringify(comments));
+      setCookie('commented', 'true');
+      commentInput.value = '';
+      updateUI();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      // Clear cookies related to this lab
+      ['likesCount','dislikesCount','vote','comments','commented'].forEach(deleteCookie);
+
+      // Reset in-memory state
+      likes = INITIAL_LIKES;
+      dislikes = INITIAL_DISLIKES;
+      vote = null;
+      comments = [];
+
+      // Re-seed cookies so page refresh keeps the reset state
+      setCookie('likesCount', String(likes));
+      setCookie('dislikesCount', String(dislikes));
+      setCookie('comments', JSON.stringify(comments));
+
+      updateUI();
+    });
+
+    // ---------- Start ----------
+    bootstrap();
+  </script>
+</body>
+</html>
